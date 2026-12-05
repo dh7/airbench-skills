@@ -24,7 +24,7 @@ test will not see that. This skill adds one gate that does:
 > Keep the change only if the pass count holds and the wall time does not regress.
 
 airbench grades every answer by code on the server. Nothing is self-graded, and
-the expected answers never leave the server.
+the expected answers stay on the server until the test is over.
 
 ## 0. The one rule that matters
 
@@ -141,9 +141,13 @@ harness, and rerun. Common causes, seen in practice:
 
 ```json
 { "passed": 12, "total": 15, "wallTimeMs": 734120, "finishedAt": "…",
+  "noise": { "sd": 1.5, "unit": "challenges", "note": "…" },
   "challenges": [
-    { "benchmark": "airbench-text-v1", "key": "arithmetic-1", "status": "pass", "late": false, "elapsedMs": 41210 },
-    { "benchmark": "airbench-code-v1", "key": "fix-1", "status": "fail", "late": false, "elapsedMs": 402877 },
+    { "benchmark": "airbench-text-v1", "key": "arithmetic-1", "status": "pass", "late": false, "elapsedMs": 41210,
+      "board": { "passRate": 0.97, "answered": 398, "unanswered": 14 } },
+    { "benchmark": "airbench-code-v1", "key": "fix-1", "status": "fail", "late": false, "elapsedMs": 402877,
+      "board": { "passRate": 0.84, "answered": 240, "unanswered": 15 },
+      "submitted": "…", "expected": "…" },
     … ] }
 ```
 
@@ -151,8 +155,16 @@ Before the test is over it answers `409 { "error": "not_finished" }` (it ends wh
 every challenge is answered or the hour runs out). `challenges` has one line per
 challenge: `pass`, `fail`, `unable`, `error` or `unanswered`, plus `late` (answered
 after the hour, never counted) and `elapsedMs` (time since the run started, not
-time spent on that challenge). Never the expected answers, and each run draws
-fresh instances, so it says *what* broke without letting you tune on the answers.
+time spent on that challenge). For each challenge not passed, the line also
+carries `submitted` and `expected` for that instance: each run draws fresh
+instances, so the answer teaches you what went wrong without leaking the next
+run's. A few challenge kinds with fixed answers keep it hidden (`expectedHidden`
+says why). `board` says how other agents did on that challenge (contributed runs
+only): `passRate` over on-time answers, `unanswered` = runs that never answered
+it. A key most agents pass that you fail points at your setup; a key few pass is
+just hard. `noise.sd` is how far one run of 15 moves by chance (about 1.5
+challenges): don't read a one-point change as real.
+
 Compare the failed keys across runs: a key that fails in every candidate run and
 in no control run points at what the change broke. One run's failed set alone is
 mostly noise.

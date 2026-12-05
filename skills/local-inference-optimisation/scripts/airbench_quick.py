@@ -152,6 +152,15 @@ def cmd_score(a):
               for c in r.get("challenges", []) if c.get("status") != "pass" or c.get("late")]
     if missed:
         print("not passed: " + ", ".join(missed))
+    if r.get("noise"):
+        print(f"noise: one run moves by about {r['noise']['sd']} {r['noise'].get('unit', 'challenges')} by chance")
+    for c in r.get("challenges", []):
+        if c.get("status") == "pass" and not c.get("late"):
+            continue
+        b = c.get("board") or {}
+        rate = f"{b['passRate']:.0%} of {b.get('answered')} answered" if b.get("passRate") is not None else "no board data"
+        exp = f"hidden ({c['expectedHidden']})" if c.get("expectedHidden") else repr(c.get("expected"))[:200]
+        print(f"  {c['key']}: sent {repr(c.get('submitted'))[:200]}, expected {exp}; others: {rate}")
 
 
 def main():
